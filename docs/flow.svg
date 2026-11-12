@@ -45,8 +45,8 @@
 <rect x="16" y="454" width="448" height="89" fill="#ffffff" stroke="#c3ccd2" rx="6" stroke-dasharray="4 3"/>
 <text x="28" y="473.96" font-size="11" fill="#56657a" font-weight="600">If prior contigs reach k bp</text>
 <text x="28" y="496.04" font-size="14" fill="#202c3a" font-weight="600">Reuse prior contig coverage</text>
-<text x="28" y="516.32" font-size="12" fill="#56657a">Raise counts using prior contigs ≥k bp: weight = max(solidity floor,</text>
-<text x="28" y="531.32" font-size="12" fill="#56657a">min(60,000, prior coverage)).</text>
+<text x="28" y="516.32" font-size="12" fill="#56657a">Raise counts using prior contigs ≥k bp: weight = max(minimum k-mer</text>
+<text x="28" y="531.32" font-size="12" fill="#56657a">count, min(60,000, prior coverage)).</text>
 </g>
 <g data-stage="solid">
 <rect x="16" y="567" width="448" height="89" fill="#ffffff" stroke="#c3ccd2" rx="6"/>
@@ -67,7 +67,7 @@
 <text x="28" y="812.96" font-size="11" fill="#56657a" font-weight="600">Repeat and path resolution</text>
 <text x="28" y="835.04" font-size="14" fill="#202c3a" font-weight="600">Extract unbranched paths</text>
 <text x="28" y="855.32" font-size="12" fill="#56657a">Follow mutual degree-one links and compact unitigs; stop at branches</text>
-<text x="28" y="870.32" font-size="12" fill="#56657a">or previously used sequence units.</text>
+<text x="28" y="870.32" font-size="12" fill="#56657a">or previously used nodes.</text>
 </g>
 <g data-stage="tips">
 <rect x="16" y="906" width="448" height="89" fill="#ffffff" stroke="#c3ccd2" rx="6"/>
@@ -81,14 +81,14 @@
 <text x="28" y="1038.96" font-size="11" fill="#56657a" font-weight="600">Graph simplification</text>
 <text x="28" y="1061.04" font-size="14" fill="#202c3a" font-weight="600">Remove simple bubbles</text>
 <text x="28" y="1081.32" font-size="12" fill="#56657a">Remove the lower-coverage parallel unitig if lengths differ ≤8 % of</text>
-<text x="28" y="1096.32" font-size="12" fill="#56657a">longer +12 bp; long reads: 12 %.</text>
+<text x="28" y="1096.32" font-size="12" fill="#56657a">longer length +12 bp; long reads: 12 %.</text>
 </g>
 <g data-stage="lowcov">
 <rect x="16" y="1132" width="448" height="89" fill="#ffffff" stroke="#c3ccd2" rx="6"/>
 <text x="28" y="1151.96" font-size="11" fill="#56657a" font-weight="600">Graph simplification</text>
 <text x="28" y="1174.04" font-size="14" fill="#202c3a" font-weight="600">Prune low-coverage unitigs</text>
-<text x="28" y="1194.32" font-size="12" fill="#56657a">Prune &lt;3k bp at &lt;12 % local max, or &lt;1,000 bp below</text>
-<text x="28" y="1209.32" font-size="12" fill="#56657a">max(1.3×cutoff, 2 short / 3 long).</text>
+<text x="28" y="1194.32" font-size="12" fill="#56657a">Prune unitigs &lt;3k bp at &lt;12 % of local max coverage, or &lt;1,000 bp</text>
+<text x="28" y="1209.32" font-size="12" fill="#56657a">below max(1.3×cutoff, 2 short / 3 long).</text>
 </g>
 <g data-stage="recompact">
 <rect x="16" y="1245" width="448" height="68" fill="#ffffff" stroke="#c3ccd2" rx="6"/>

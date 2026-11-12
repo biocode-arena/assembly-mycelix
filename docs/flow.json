@@ -213,7 +213,7 @@
     {
       "id": "reuse",
       "title": "Reuse prior contig coverage",
-      "detail": "Raise counts using prior contigs ≥k bp: weight = max(solidity floor, min(60,000, prior coverage)).",
+      "detail": "Raise counts using prior contigs ≥k bp: weight = max(minimum k-mer count, min(60,000, prior coverage)).",
       "methods": [],
       "condition": "If prior contigs reach k bp",
       "drops": null,
@@ -362,7 +362,7 @@
     {
       "id": "unitigs",
       "title": "Extract unbranched paths",
-      "detail": "Follow mutual degree-one links and compact unitigs; stop at branches or previously used sequence units.",
+      "detail": "Follow mutual degree-one links and compact unitigs; stop at branches or previously used nodes.",
       "methods": [
         "repeat_and_path_resolution/path_selection/unitig_extraction"
       ],
@@ -476,7 +476,7 @@
     {
       "id": "bubbles",
       "title": "Remove simple bubbles",
-      "detail": "Remove the lower-coverage parallel unitig if lengths differ ≤8 % of longer +12 bp; long reads: 12 %.",
+      "detail": "Remove the lower-coverage parallel unitig if lengths differ ≤8 % of longer length +12 bp; long reads: 12 %.",
       "methods": [
         "graph_simplification/dead_end_and_bubble_removal/bubble_removal"
       ],
@@ -545,7 +545,7 @@
     {
       "id": "lowcov",
       "title": "Prune low-coverage unitigs",
-      "detail": "Prune <3k bp at <12 % local max, or <1,000 bp below max(1.3×cutoff, 2 short / 3 long).",
+      "detail": "Prune unitigs <3k bp at <12 % of local max coverage, or <1,000 bp below max(1.3×cutoff, 2 short / 3 long).",
       "methods": [
         "graph_simplification/coverage_guided_pruning/local_relative_coverage_pruning"
       ],

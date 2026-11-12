@@ -22,14 +22,12 @@ Rank 8 of 23 in the assembly Software Ranking, feed of 2026-11-11.
 
 *Figure 1. How Mycelix works. Steps of the default run in the benchmark, summarised by an LLM from the benchmarked source, each anchored to code lines. Tags name the ontology slot.*
 
-Manifest-listed FASTA or FASTQ reads, plain or gzip-compressed, become two-bit ACGT segments.
-A Bloom cascade prefilters canonical multiword k-mers, which a second pass counts in a 64-shard hash table.
-The first sample's technology selects short- or long-read mode; long reads use k=31, 51 and 71, and mean segment length selects the short-read ladder.
-Long-read mode also scales the cascade using a 40 Mb community-size assumption and chooses a solidity threshold from the count histogram.
-Each level extracts nonbranching unitigs, links their terminal (k-1)-mers by hash and orientation, and compacts paths while removing tips, simple bubbles and low-coverage unitigs.
-Prior contigs raise next-level k-mer counts to floors derived from their coverage but remain subject to cleaning.
-An elapsed-time heuristic can stop the ladder early.
-Output is length-sorted FASTA with length and coverage headers, retaining contigs of at least 500 bp and coverage at least 1.5 for short reads or 2.5 for long reads.
+- Selects mode from the first sample's technology, with k=31, 51 and 71 for long reads
+- Counts Bloom-prefiltered canonical multiword k-mers in a second pass using a 64-shard hash table
+- Compacts nonbranching paths while removing tips, simple bubbles and low-coverage unitigs at each k level
+- Raises next-level k-mer counts to minimums based on prior contig coverage, with those contigs still subject to cleaning
+- Can stop the sequence of k values early based on an elapsed-time heuristic
+- Writes FASTA contigs of at least 500 bp with coverage at least 1.5 for short reads or 2.5 for long reads
 
 ## Design compared with established tools
 
