@@ -1,0 +1,802 @@
+{
+  "schema_version": "toolrepo-flow/1",
+  "tool": "Mycelix",
+  "category": "assembly",
+  "source": {
+    "files": [
+      "build.sh",
+      "run.sh",
+      "src/gz.h",
+      "src/main.cpp"
+    ]
+  },
+  "author": {
+    "model": "gpt-6-astra",
+    "date": "2026-11-12"
+  },
+  "inputs": [
+    {
+      "id": "manifest",
+      "label": "Read manifest",
+      "format": "TSV; read file paths",
+      "read": true
+    }
+  ],
+  "stages": [
+    {
+      "id": "load",
+      "title": "Load and split read sequences",
+      "detail": "Pool listed reads; split at non-ACGT bases, keep runs ≥24 bp, and use the first sample's technology.",
+      "methods": [],
+      "condition": null,
+      "drops": "non-ACGT bases; runs <24 bp",
+      "reads": [
+        "manifest"
+      ],
+      "evidence": [
+        {
+          "file": "run.sh",
+          "lines": [
+            18,
+            18
+          ],
+          "snippet": "exec \"$bin\" \"$manifest\" \"$out\" \"$threads\" ${MYCELIX_OPTS:-}"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            974,
+            977
+          ],
+          "snippet": "FILE* f = fopen(path.c_str(), \"r\");"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            1115,
+            1124
+          ],
+          "snippet": "for (auto& s : samples) for (auto& f : s.files) files.push_back(f);"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            1115,
+            1115
+          ],
+          "snippet": "std::string tech = samples[0].tech;"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            1121,
+            1125
+          ],
+          "snippet": "parfor(nt, files.size(), [&](size_t i, int) { load_fastq(files[i].c_str(), rs[i]); });"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            150,
+            169
+          ],
+          "snippet": "size_t L = j - i;"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            154,
+            158
+          ],
+          "snippet": "while (i < n && CODE[(unsigned char)s[i]] < 0) i++;"
+        }
+      ]
+    },
+    {
+      "id": "schedule",
+      "title": "Choose the k-mer schedule",
+      "detail": "Long: 31,51,71; short: 27,45,63,83 (mean ≥140 bp), 25,41,59 (≥100 bp), else 25,39.",
+      "methods": [],
+      "condition": null,
+      "drops": null,
+      "reads": [],
+      "evidence": [
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            1133,
+            1134
+          ],
+          "snippet": "bool longread = (tech == \"ont\" || tech == \"hifi\" || tech == \"nanopore\" || tech == \"pacbio\");"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            1148,
+            1148
+          ],
+          "snippet": "pr.ks = {31, 51, 71};"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            1158,
+            1160
+          ],
+          "snippet": "if (meanlen >= 140) pr.ks = {27, 45, 63, 83};"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            1183,
+            1183
+          ],
+          "snippet": "double budget = longread ? 150 * 60.0 : 85 * 60.0;"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            1188,
+            1194
+          ],
+          "snippet": "if (it > 0 && elapsed() + last_level * 1.15 > budget) {"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            1190,
+            1190
+          ],
+          "snippet": "if (meanlen < k + 4)"
+        }
+      ]
+    },
+    {
+      "id": "count",
+      "title": "Count candidate k-mers",
+      "detail": "Count canonical k-mers passing Bloom filters: 1 stage for short reads, 2–5 for long reads.",
+      "methods": [],
+      "condition": null,
+      "drops": null,
+      "reads": [],
+      "evidence": [
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            438,
+            463
+          ],
+          "snippet": "if (!casc[s].test_set(h)) { pass = false; break; }"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            499,
+            500
+          ],
+          "snippet": "if (kcmp<NW>(f, r) <= 0) { for (int i = 0; i < NW; i++) c[i] = f[i]; }"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            503,
+            509
+          ],
+          "snippet": "((casc[s].b[p2 >> 3] >> (p2 & 7)) & 1))) { pass = false; break; }"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            514,
+            518
+          ],
+          "snippet": "for (size_t q = 0; q < v.size(); q += (NW + 1)) tab.insert(&v[q + 1], v[q], 1);"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            1141,
+            1146
+          ],
+          "snippet": "pr.ncasc = nc; pr.minc = (uint32_t)nc + 1; pr.minc_cap = 60;"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            1157,
+            1157
+          ],
+          "snippet": "pr.ncasc = 1; pr.minc = 2; pr.minc_cap = 2;"
+        }
+      ]
+    },
+    {
+      "id": "reuse",
+      "title": "Reuse prior contig coverage",
+      "detail": "Raise counts using prior contigs ≥k bp: weight = max(solidity floor, min(60,000, prior coverage)).",
+      "methods": [],
+      "condition": "If prior contigs reach k bp",
+      "drops": null,
+      "reads": [],
+      "evidence": [
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            1198,
+            1204
+          ],
+          "snippet": "if ((int)c.seq.size() >= k)"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            1202,
+            1203
+          ],
+          "snippet": "(uint32_t)std::max<double>(pr.minc, std::min(60000.0, (double)c.cov)));"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            558,
+            562
+          ],
+          "snippet": "tab.insert_max(c, h, w);"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            345,
+            347
+          ],
+          "snippet": "if (S.cnt[j] < w) S.cnt[j] = w;"
+        }
+      ]
+    },
+    {
+      "id": "solid",
+      "title": "Select solid k-mers",
+      "detail": "Keep counts ≥2 for short reads; long reads use a histogram cutoff from a depth-based floor of 3–6 to 60.",
+      "methods": [
+        "read_error_handling/kmer_based_correction/solid_kmer_filtering"
+      ],
+      "condition": null,
+      "drops": null,
+      "reads": [],
+      "evidence": [
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            1065,
+            1071
+          ],
+          "snippet": "minc = auto_threshold<NW>(*tab, pr.minc, pr.minc_cap);"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            1045,
+            1055
+          ],
+          "snippet": "if (b >= a * 0.97) { best = i; break; }"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            1141,
+            1146
+          ],
+          "snippet": "pr.ncasc = nc; pr.minc = (uint32_t)nc + 1; pr.minc_cap = 60;"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            1157,
+            1157
+          ],
+          "snippet": "pr.ncasc = 1; pr.minc = 2; pr.minc_cap = 2;"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            575,
+            579
+          ],
+          "snippet": "return t->get(c, khash<NW>(c)) >= minc;"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            620,
+            623
+          ],
+          "snippet": "if (empty || S.cnt[j] < minc) continue;"
+        }
+      ]
+    },
+    {
+      "id": "graph",
+      "title": "Build the de Bruijn graph",
+      "detail": "Link solid canonical k-mers by k−1 overlaps, testing all four one-base extensions in both directions.",
+      "methods": [
+        "graph_model/de_bruijn_graph/iterative_multi_k_de_bruijn"
+      ],
+      "condition": null,
+      "drops": null,
+      "reads": [],
+      "evidence": [
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            594,
+            598
+          ],
+          "snippet": "kpush<NW>(t, b);"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            604,
+            608
+          ],
+          "snippet": "kpushfront<NW>(t, b);"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            594,
+            598
+          ],
+          "snippet": "if (solid(t)) bs[n++] = b;"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            1188,
+            1208
+          ],
+          "snippet": "if (k <= 63) run_iteration<2>(stores, k, pr, nthreads, tr, res);"
+        }
+      ]
+    },
+    {
+      "id": "unitigs",
+      "title": "Extract unbranched paths",
+      "detail": "Follow mutual degree-one links and compact unitigs; stop at branches or previously used sequence units.",
+      "methods": [
+        "repeat_and_path_resolution/path_selection/unitig_extraction"
+      ],
+      "condition": null,
+      "drops": null,
+      "reads": [],
+      "evidence": [
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            642,
+            654
+          ],
+          "snippet": "if (indeg(nxt, bs2) != 1) break;"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            642,
+            654
+          ],
+          "snippet": "if (!tab.claim(s2, j2)) break;"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            681,
+            706
+          ],
+          "snippet": "if (tab.seen(s, j)) continue;"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            793,
+            803
+          ],
+          "snippet": "if (deg(f) != 1) return -1;"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            815,
+            826
+          ],
+          "snippet": "seq += add.substr(k - 1);"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            1070,
+            1078
+          ],
+          "snippet": "build_unitigs<NW>(*tab, k, minc, nthreads, raw);"
+        }
+      ]
+    },
+    {
+      "id": "tips",
+      "title": "Remove short terminal tips",
+      "detail": "Remove tips extending ≤2k at ≤50 % nearby maximum coverage, or ≤k/2 extension; require covered neighbors.",
+      "methods": [
+        "graph_simplification/dead_end_and_bubble_removal/tip_removal"
+      ],
+      "condition": null,
+      "drops": null,
+      "reads": [],
+      "evidence": [
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            1082,
+            1083
+          ],
+          "snippet": "int a = g.remove_tips(2 * k, pr.tip_covfrac);"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            1017,
+            1017
+          ],
+          "snippet": "double tip_covfrac = 0.5;"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            864,
+            867
+          ],
+          "snippet": "if (d0 == 0 && d1 == 0) continue;"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            869,
+            882
+          ],
+          "snippet": "if (best <= 0) continue;"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            882,
+            882
+          ],
+          "snippet": "if (u[i].cov <= covfrac * best || L - (k - 1) <= k / 2) { kill[i] = 1; removed++; }"
+        }
+      ]
+    },
+    {
+      "id": "bubbles",
+      "title": "Remove simple bubbles",
+      "detail": "Remove the lower-coverage parallel unitig if lengths differ ≤8 % of longer +12 bp; long reads: 12 %.",
+      "methods": [
+        "graph_simplification/dead_end_and_bubble_removal/bubble_removal"
+      ],
+      "condition": null,
+      "drops": null,
+      "reads": [],
+      "evidence": [
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            1084,
+            1084
+          ],
+          "snippet": "int b = g.pop_bubbles(pr.bub_diff);"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            903,
+            906
+          ],
+          "snippet": "if (deg(inner) != 1) continue;"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            912,
+            919
+          ],
+          "snippet": "if (sink[a] != sink[b]) continue;"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            917,
+            919
+          ],
+          "snippet": "if (d > (int)(maxdiff * std::max(la, lb)) + 12) continue;"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            918,
+            919
+          ],
+          "snippet": "int lo = u[va].cov <= u[vb].cov ? va : vb;"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            1018,
+            1018
+          ],
+          "snippet": "double bub_diff = 0.08;"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            1151,
+            1151
+          ],
+          "snippet": "pr.bub_diff = 0.12;"
+        }
+      ]
+    },
+    {
+      "id": "lowcov",
+      "title": "Prune low-coverage unitigs",
+      "detail": "Prune <3k bp at <12 % local max, or <1,000 bp below max(1.3×cutoff, 2 short / 3 long).",
+      "methods": [
+        "graph_simplification/coverage_guided_pruning/local_relative_coverage_pruning"
+      ],
+      "condition": null,
+      "drops": null,
+      "reads": [],
+      "evidence": [
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            1080,
+            1085
+          ],
+          "snippet": "int lowlen = pr.low_maxlen > 0 ? pr.low_maxlen : 3 * k;"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            1081,
+            1085
+          ],
+          "snippet": "double absmin = std::max(pr.low_abs, (double)minc * 1.3);"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            1019,
+            1019
+          ],
+          "snippet": "double low_rel = 0.12;"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            938,
+            948
+          ],
+          "snippet": "if ((local > 0 && u[i].cov < relfrac * local) || u[i].cov < absmin) {"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            950,
+            950
+          ],
+          "snippet": "} else if (u[i].cov < absmin && L < 1000) { kill[i] = 1; removed++; }"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            1149,
+            1149
+          ],
+          "snippet": "pr.low_abs = 3.0;"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            1161,
+            1161
+          ],
+          "snippet": "pr.low_abs = 2.0;"
+        }
+      ]
+    },
+    {
+      "id": "recompact",
+      "title": "Recompact and retain contigs",
+      "detail": "Merge unique links; repeat the three filters and compaction ≤4 rounds. Keep prior contigs if this k is empty.",
+      "methods": [],
+      "condition": null,
+      "drops": null,
+      "reads": [],
+      "evidence": [
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            1022,
+            1022
+          ],
+          "snippet": "  int rounds = 4;"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            1082,
+            1093
+          ],
+          "snippet": "for (int r = 0; r < pr.rounds; r++) {"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            1090,
+            1093
+          ],
+          "snippet": "if (a + b + c == 0) break;"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            798,
+            803
+          ],
+          "snippet": "if (deg(e) != 1) return -1;"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            815,
+            826
+          ],
+          "snippet": "seq += add.substr(k - 1);"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            1211,
+            1214
+          ],
+          "snippet": "if (res.empty())"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            1214,
+            1214
+          ],
+          "snippet": "contigs = std::move(res);"
+        }
+      ]
+    },
+    {
+      "id": "output",
+      "title": "Filter and write contigs",
+      "detail": "Sort by length; write contigs ≥500 bp with coverage ≥1.5 for short reads or ≥2.5 for long reads as FASTA.",
+      "methods": [],
+      "condition": null,
+      "drops": "short or low-coverage contigs",
+      "reads": [],
+      "evidence": [
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            1023,
+            1024
+          ],
+          "snippet": "int minout = 500;"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            1150,
+            1150
+          ],
+          "snippet": "pr.minoutcov = 2.5;"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            1162,
+            1162
+          ],
+          "snippet": "pr.minoutcov = 1.5;"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            1229,
+            1229
+          ],
+          "snippet": "return a.seq.size() > b.seq.size();"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            1231,
+            1234
+          ],
+          "snippet": "if ((int)c.seq.size() < pr.minout) continue;"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            1232,
+            1234
+          ],
+          "snippet": "if (c.cov < pr.minoutcov) continue;"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            1234,
+            1239
+          ],
+          "snippet": "fprintf(o, \">ctg%zu len=%zu cov=%.1f\\n\", nw, c.seq.size(), (double)c.cov);"
+        }
+      ]
+    }
+  ],
+  "rows": [
+    [
+      "load"
+    ],
+    [
+      "schedule"
+    ],
+    [
+      "count"
+    ],
+    [
+      "reuse"
+    ],
+    [
+      "solid"
+    ],
+    [
+      "graph"
+    ],
+    [
+      "unitigs"
+    ],
+    [
+      "tips"
+    ],
+    [
+      "bubbles"
+    ],
+    [
+      "lowcov"
+    ],
+    [
+      "recompact"
+    ],
+    [
+      "output"
+    ]
+  ],
+  "loops": [
+    {
+      "first_row": 2,
+      "last_row": 10,
+      "label": "Next k if mean ≥k+4 and time permits"
+    }
+  ],
+  "bypass": [],
+  "outputs": [
+    {
+      "id": "contigs",
+      "label": "Contigs",
+      "format": "FASTA"
+    }
+  ]
+}

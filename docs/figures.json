@@ -1,0 +1,26 @@
+{
+  "flow_has_accent_key": false,
+  "flow_stage_count": 12,
+  "flow_stage_titles": [
+    "Load and split read sequences",
+    "Choose the k-mer schedule",
+    "Count candidate k-mers",
+    "Reuse prior contig coverage",
+    "Select solid k-mers",
+    "Build the de Bruijn graph",
+    "Extract unbranched paths",
+    "Remove short terminal tips",
+    "Remove simple bubbles",
+    "Prune low-coverage unitigs",
+    "Recompact and retain contigs",
+    "Filter and write contigs"
+  ],
+  "tool": "Mycelix",
+  "category": "assembly",
+  "ontology_task": "assembly",
+  "feed_date": "2026-11-11",
+  "ontology_row_count": 34,
+  "tool_method_count": 6,
+  "ontology_outside_count": 0,
+  "ontology_alt": "Mycelix ranks 8 of 23 in assembly (Combined 91.3, SOTA baseline 84.6). It uses 6 ontology methods; 0 are outside the reference library."
+}
